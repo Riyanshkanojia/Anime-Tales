@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, CheckCircle2, LogOut, Trash2 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Bookmark, CheckCircle2, Trash2 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { fetchAnimeByIds } from '../lib/anilist';
 import {
@@ -17,7 +16,6 @@ import './MyList.css';
 export default function MyList() {
   useDocumentTitle('My List', 'Manage your personal anime Watchlist and Watched collection on Anime-tales.');
 
-  const { user, profile, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState('watchlist');
   const [items, setItems] = useState([]);
   const [animeMap, setAnimeMap] = useState(() => new Map());
@@ -25,10 +23,9 @@ export default function MyList() {
   const [loading, setLoading] = useState(true);
 
   const loadLists = useCallback(async () => {
-    if (!user) return;
     setLoading(true);
     try {
-      const listRows = await getUserLists(user.id);
+      const listRows = await getUserLists();
       setItems(listRows);
       const ids = listRows.map((r) => r.anime_id);
       if (ids.length > 0) {
@@ -45,23 +42,21 @@ export default function MyList() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     loadLists();
   }, [loadLists]);
 
   const handleMove = async (animeId, nextType) => {
-    if (!user) return;
-    await setUserListStatus(user.id, animeId, nextType);
+    await setUserListStatus(animeId, nextType);
     setItems((prev) =>
       prev.map((row) => (row.anime_id === animeId ? { ...row, list_type: nextType } : row))
     );
   };
 
   const handleRemove = async (animeId) => {
-    if (!user) return;
-    await removeUserListItem(user.id, animeId);
+    await removeUserListItem(animeId);
     setItems((prev) => prev.filter((row) => row.anime_id !== animeId));
   };
 
@@ -73,16 +68,9 @@ export default function MyList() {
     <div className="page-shell container">
       <div className="mylist-header">
         <div>
-          <p className="section-eyebrow">{profile?.username || user?.email}</p>
+          <p className="section-eyebrow">Saved Locally in Your Browser</p>
           <h1 className="browse-title">My List</h1>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => signOut().catch(() => {})}
-        >
-          <LogOut size={15} /> Sign Out
-        </button>
       </div>
 
       <div className="mylist-tabs" role="tablist" aria-label="List categories">
@@ -122,7 +110,7 @@ export default function MyList() {
           </h3>
           <p>
             {activeTab === 'watchlist'
-              ? 'Save anime you plan to watch next and track your journey.'
+              ? 'Save anime you plan to watch next and track your journey locally.'
               : 'Mark finished series as watched and give them your honest verdict.'}
           </p>
           <Link to="/browse" className="btn btn-primary btn-sm">

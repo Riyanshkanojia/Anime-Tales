@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AlertTriangle, Eye, EyeOff, Info, Pencil, Trash2 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { AlertTriangle, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
 import { VERDICTS, VERDICT_MAP } from '../../utils/verdicts';
 import { formatRelativeDate } from '../../utils/format';
-import { submitVote, upsertReview, deleteReview } from '../../lib/community';
+import {
+  submitVote,
+  upsertReview,
+  deleteReview,
+  getPreferences,
+} from '../../lib/community';
 import './ReviewSection.css';
 
 export default function ReviewSection({
@@ -13,9 +16,9 @@ export default function ReviewSection({
   reviews,
   onCommunityChanged,
 }) {
-  const { user, isConfigured } = useAuth();
-  const existingReview = user ? reviews.find((r) => r.user_id === user.id) : null;
+  const existingReview = reviews[0] || null;
 
+  const [displayName, setDisplayName] = useState(() => getPreferences().displayName || 'Viewer');
   const [reviewText, setReviewText] = useState(existingReview?.review_text || '');
   const [isSpoiler, setIsSpoiler] = useState(Boolean(existingReview?.is_spoiler));
   const [revealedIds, setRevealedIds] = useState(() => new Set());
@@ -29,23 +32,23 @@ export default function ReviewSection({
     if (existingReview) {
       setReviewText(existingReview.review_text || '');
       setIsSpoiler(Boolean(existingReview.is_spoiler));
+      if (existingReview.username) setDisplayName(existingReview.username);
     } else {
       setReviewText('');
       setIsSpoiler(false);
     }
-  }, [existingReview?.id, existingReview?.review_text, existingReview?.is_spoiler]);
+  }, [existingReview]);
 
   const handleSelectVerdict = async (verdictKey) => {
-    if (!user || !isConfigured) return;
     setFeedback(null);
     setSavingVote(true);
     try {
-      await submitVote(user.id, animeId, verdictKey);
+      await submitVote(animeId, verdictKey);
       setFeedback({
         type: 'success',
         text: userVote
           ? `Your verdict was updated to ${VERDICT_MAP[verdictKey].label}.`
-          : `Verdict recorded: ${VERDICT_MAP[verdictKey].label}.`,
+          : `Verdict saved: ${VERDICT_MAP[verdictKey].label}.`,
       });
       await onCommunityChanged();
     } catch (err) {
@@ -57,15 +60,14 @@ export default function ReviewSection({
 
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
-    if (!user || !isConfigured) return;
     setFeedback(null);
     setSavingReview(true);
     try {
-      await upsertReview(user.id, animeId, reviewText, isSpoiler);
+      await upsertReview(animeId, reviewText, isSpoiler, displayName);
       setEditing(false);
       setFeedback({
         type: 'success',
-        text: existingReview ? 'Your review has been updated.' : 'Your review is now live.',
+        text: existingReview ? 'Your review has been updated.' : 'Your review is saved locally.',
       });
       await onCommunityChanged();
     } catch (err) {
@@ -76,11 +78,10 @@ export default function ReviewSection({
   };
 
   const handleDeleteReview = async (reviewId) => {
-    if (!user) return;
     setFeedback(null);
     setDeletingId(reviewId);
     try {
-      await deleteReview(user.id, reviewId);
+      await deleteReview(reviewId);
       setReviewText('');
       setIsSpoiler(false);
       setEditing(false);
@@ -111,21 +112,9 @@ export default function ReviewSection({
             {userVote ? 'Change Your Verdict' : 'Give Your Verdict'}
           </h3>
           <p>
-            One active verdict per story. Selecting a new verdict updates your existing vote.
+            Saved instantly in your browser. Selecting a new verdict updates your existing vote.
           </p>
         </div>
-
-        {!isConfigured && (
-          <div className="setup-notice" role="status">
-            <Info size={18} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
-            <div>
-              <strong>Supabase not configured yet.</strong> Live verdicts, reviews, and personal
-              lists activate once <code>VITE_SUPABASE_URL</code> and{' '}
-              <code>VITE_SUPABASE_ANON_KEY</code> are set in <code>.env</code> and the SQL migration
-              is applied.
-            </div>
-          </div>
-        )}
 
         <div className="verdict-selector-grid" role="group" aria-label="Select your verdict">
           {VERDICTS.map((v) => {
@@ -136,7 +125,7 @@ export default function ReviewSection({
                 type="button"
                 className="verdict-choice-btn"
                 aria-pressed={active}
-                disabled={!user || !isConfigured || savingVote}
+                disabled={savingVote}
                 onClick={() => handleSelectVerdict(v.key)}
                 style={{
                   borderColor: active ? v.color : undefined,
@@ -157,20 +146,23 @@ export default function ReviewSection({
           })}
         </div>
 
-        {!user && isConfigured && (
-          <div className="setup-notice">
-            <Info size={18} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
-            <div>
-              <Link to="/login" style={{ color: 'var(--accent)', fontWeight: 600 }}>
-                Sign in
-              </Link>{' '}
-              to cast your verdict and share a review with the community.
-            </div>
-          </div>
-        )}
-
-        {user && isConfigured && (!existingReview || editing) && (
+        {(!existingReview || editing) && (
           <form className="review-form" onSubmit={handleReviewSubmit}>
+            <div style={{ maxWidth: 260 }}>
+              <label htmlFor="review-author" className="sr-only">
+                Display name
+              </label>
+              <input
+                id="review-author"
+                type="text"
+                className="input"
+                placeholder="Your display name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={32}
+              />
+            </div>
+
             <label htmlFor="review-textarea" className="sr-only">
               Write your review
             </label>
@@ -216,7 +208,7 @@ export default function ReviewSection({
                     ? 'Saving…'
                     : existingReview
                     ? 'Update Review'
-                    : 'Post Review'}
+                    : 'Save Review'}
                 </button>
               </div>
             </div>
@@ -233,28 +225,26 @@ export default function ReviewSection({
         )}
       </section>
 
-      {/* Community Reviews List */}
+      {/* Saved Reviews List */}
       <section aria-labelledby="community-reviews-heading">
         <div className="reviews-list-header" style={{ marginBottom: '1rem' }}>
           <h3 id="community-reviews-heading" style={{ fontSize: '1.25rem' }}>
-            Community Reviews ({reviews.length})
+            Your Review ({reviews.length})
           </h3>
         </div>
 
         {reviews.length === 0 ? (
           <div className="state-panel">
-            <h3>No reviews yet</h3>
+            <h3>No review saved yet</h3>
             <p>
-              Every great tale starts with a first impression. Be the first viewer to share your
-              thoughts on this anime.
+              Record your personal take on this anime — saved automatically in your browser.
             </p>
           </div>
         ) : (
           <div className="reviews-list">
             {reviews.map((review) => {
               const verdictMeta = review.verdict ? VERDICT_MAP[review.verdict] : null;
-              const isOwn = user && review.user_id === user.id;
-              const isRevealed = revealedIds.has(review.id) || isOwn;
+              const isRevealed = revealedIds.has(review.id);
 
               return (
                 <article className="review-card" key={review.id}>
@@ -264,9 +254,7 @@ export default function ReviewSection({
                         {(review.username || 'V').charAt(0)}
                       </span>
                       <div>
-                        <p className="review-author-name">
-                          {review.username} {isOwn ? '(You)' : ''}
-                        </p>
+                        <p className="review-author-name">{review.username}</p>
                         <p className="review-timestamp">
                           {formatRelativeDate(review.updated_at || review.created_at)}
                         </p>
@@ -307,40 +295,36 @@ export default function ReviewSection({
                           <span className="chip" style={{ color: 'var(--accent)', borderColor: 'rgba(242,166,90,0.35)' }}>
                             <AlertTriangle size={12} /> Spoiler
                           </span>
-                          {!isOwn && (
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-sm"
-                              onClick={() => toggleReveal(review.id)}
-                            >
-                              <EyeOff size={14} /> Hide
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => toggleReveal(review.id)}
+                          >
+                            <EyeOff size={14} /> Hide
+                          </button>
                         </div>
                       )}
                       <p className="review-text">{review.review_text}</p>
                     </>
                   )}
 
-                  {isOwn && (
-                    <div className="review-card-actions">
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setEditing(true)}
-                      >
-                        <Pencil size={14} /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        disabled={deletingId === review.id}
-                        onClick={() => handleDeleteReview(review.id)}
-                      >
-                        <Trash2 size={14} /> {deletingId === review.id ? 'Deleting…' : 'Delete'}
-                      </button>
-                    </div>
-                  )}
+                  <div className="review-card-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setEditing(true)}
+                    >
+                      <Pencil size={14} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={deletingId === review.id}
+                      onClick={() => handleDeleteReview(review.id)}
+                    >
+                      <Trash2 size={14} /> {deletingId === review.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
                 </article>
               );
             })}

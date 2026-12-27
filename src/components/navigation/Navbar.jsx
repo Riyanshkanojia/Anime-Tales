@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Menu, Search, X, LogOut, User } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { Bookmark, Menu, Search, X } from 'lucide-react';
+import { getSavedListCount, subscribeCommunityChanges } from '../../lib/community';
 import './Navbar.css';
 
 const NAV_ITEMS = [
@@ -15,7 +15,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const { user, profile, signOut } = useAuth();
+  const [savedCount, setSavedCount] = useState(() => getSavedListCount());
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -24,6 +24,10 @@ export default function Navbar() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    return subscribeCommunityChanges(() => setSavedCount(getSavedListCount()));
   }, []);
 
   useEffect(() => {
@@ -45,8 +49,6 @@ export default function Navbar() {
     navigate(trimmed ? `/browse?q=${encodeURIComponent(trimmed)}` : '/browse');
     setDrawerOpen(false);
   };
-
-  const displayName = profile?.username || user?.email?.split('@')[0] || 'Profile';
 
   return (
     <>
@@ -104,18 +106,10 @@ export default function Navbar() {
               />
             </form>
 
-            {user ? (
-              <Link to="/my-list" className="nav-profile-btn" title={`Signed in as ${displayName}`}>
-                <span className="nav-avatar" aria-hidden="true">
-                  {displayName.charAt(0)}
-                </span>
-                <span>{displayName}</span>
-              </Link>
-            ) : (
-              <Link to="/login" className="btn btn-primary btn-sm">
-                Sign In
-              </Link>
-            )}
+            <Link to="/my-list" className="nav-profile-btn" title="Open your saved list">
+              <Bookmark size={14} style={{ color: 'var(--accent)' }} />
+              <span>My List{savedCount > 0 ? ` (${savedCount})` : ''}</span>
+            </Link>
 
             <button
               type="button"
@@ -187,34 +181,12 @@ export default function Navbar() {
                     end={item.end}
                     className={({ isActive }) => `drawer-link ${isActive ? 'drawer-link--active' : ''}`}
                   >
-                    {item.label}
+                    {item.to === '/my-list' && savedCount > 0
+                      ? `${item.label} (${savedCount})`
+                      : item.label}
                   </NavLink>
                 ))}
               </nav>
-
-              <div className="drawer-footer">
-                {user ? (
-                  <>
-                    <div className="chip" style={{ justifyContent: 'center', padding: '0.5rem 0.9rem' }}>
-                      <User size={14} /> {displayName}
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        signOut().catch(() => {});
-                        setDrawerOpen(false);
-                      }}
-                    >
-                      <LogOut size={16} /> Sign Out
-                    </button>
-                  </>
-                ) : (
-                  <Link to="/login" className="btn btn-primary">
-                    Sign In / Create Account
-                  </Link>
-                )}
-              </div>
             </motion.aside>
           </>
         )}

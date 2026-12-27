@@ -60,8 +60,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link className="footer-link" to="/login">
-                  Sign In / Join
+                <Link className="footer-link" to="/my-list">
+                  Saved Lists
                 </Link>
               </li>
             </ul>

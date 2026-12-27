@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Bookmark, BookmarkCheck, CheckCircle2 } from 'lucide-react';
 import { fetchAnimeById } from '../lib/anilist';
 import {
@@ -10,7 +10,6 @@ import {
   setUserListStatus,
   removeUserListItem,
 } from '../lib/community';
-import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useReducedMotion } from '../hooks/useMediaQuery';
 import { detectWebGLSupport } from '../utils/webgl';
@@ -32,8 +31,6 @@ const FloatingPoster = lazy(() => import('../three/FloatingPoster'));
 
 export default function AnimeDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { user, isConfigured } = useAuth();
   const reducedMotion = useReducedMotion();
   const webglOk = useMemo(() => detectWebGLSupport(), []);
 
@@ -58,8 +55,8 @@ export default function AnimeDetail() {
       const [nextStats, nextReviews, nextVote, nextListItem] = await Promise.all([
         getVerdictStats(id),
         getReviews(id),
-        user ? getUserVote(user.id, id) : Promise.resolve(null),
-        user ? getUserListItem(user.id, id) : Promise.resolve(null),
+        getUserVote(id),
+        getUserListItem(id),
       ]);
       setStats(nextStats);
       setReviews(nextReviews);
@@ -68,7 +65,7 @@ export default function AnimeDetail() {
     } finally {
       setStatsLoading(false);
     }
-  }, [id, user]);
+  }, [id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,18 +87,13 @@ export default function AnimeDetail() {
   }, [loadCommunity]);
 
   const handleListToggle = async (targetType) => {
-    if (!user) {
-      navigate('/login', { state: { from: `/anime/${id}` } });
-      return;
-    }
-    if (!isConfigured) return;
     setListBusy(true);
     try {
       if (listItem?.list_type === targetType) {
-        await removeUserListItem(user.id, id);
+        await removeUserListItem(id);
         setListItem(null);
       } else {
-        const updated = await setUserListStatus(user.id, id, targetType);
+        const updated = await setUserListStatus(id, targetType);
         setListItem(updated);
       }
     } finally {
@@ -197,7 +189,7 @@ export default function AnimeDetail() {
             <button
               type="button"
               className={`btn btn-sm ${isWatchlist ? 'btn-primary' : 'btn-secondary'}`}
-              disabled={listBusy || (user && !isConfigured)}
+              disabled={listBusy}
               onClick={() => handleListToggle('watchlist')}
             >
               {isWatchlist ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
@@ -206,18 +198,13 @@ export default function AnimeDetail() {
             <button
               type="button"
               className={`btn btn-sm ${isWatched ? 'btn-primary' : 'btn-secondary'}`}
-              disabled={listBusy || (user && !isConfigured)}
+              disabled={listBusy}
               onClick={() => handleListToggle('watched')}
             >
               <CheckCircle2 size={15} />
               {isWatched ? 'Watched' : 'Mark Watched'}
             </button>
           </div>
-          {!isConfigured && (
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center', maxWidth: 260 }}>
-              Connect Supabase to save Watchlist and Watched lists.
-            </p>
-          )}
         </div>
 
         <div className="detail-main-col">
@@ -270,7 +257,7 @@ export default function AnimeDetail() {
             loading={statsLoading}
           />
 
-          {/* Verdict Submission & Community Reviews */}
+          {/* Verdict Submission & Saved Reviews */}
           <ReviewSection
             animeId={anime.id}
             userVote={userVote}
