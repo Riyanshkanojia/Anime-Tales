@@ -1,0 +1,219 @@
+.hero {
+  position: relative;
+  min-height: min(92vh, 880px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: calc(var(--nav-height) + 1rem);
+  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.22;
+  filter: blur(2px) saturate(1.1);
+  transform: scale(1.04);
+  transition: opacity 600ms var(--ease-out);
+}
+
+.hero-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 32%, rgba(11, 12, 16, 0.2) 0%, rgba(11, 12, 16, 0.92) 78%),
+    linear-gradient(180deg, rgba(11, 12, 16, 0.72) 0%, rgba(11, 12, 16, 0.35) 38%, rgba(11, 12, 16, 0.98) 96%);
+}
+
+.hero-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: clamp(320px, 46vh, 470px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(18, 20, 27, 0.78);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(8px);
+  transition: border-color var(--t-fast), background-color var(--t-fast), transform var(--t-fast);
+}
+
+.hero-nav-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+  transform: translateY(-50%) scale(1.05);
+}
+
+.hero-nav-btn--prev {
+  left: clamp(0.75rem, 2.5vw, 2rem);
+}
+
+.hero-nav-btn--next {
+  right: clamp(0.75rem, 2.5vw, 2rem);
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1.35fr auto;
+  align-items: end;
+  gap: 2rem;
+  margin-top: 0.75rem;
+}
+
+.hero-eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.55rem;
+}
+
+.hero-title {
+  font-size: clamp(2rem, 4.6vw, 3.6rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  max-width: 18ch;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.8rem;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.hero-synopsis {
+  margin-top: 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+  line-height: 1.62;
+  max-width: 60ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero-cta-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.85rem;
+}
+
+.hero-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width var(--t-med), background-color var(--t-med);
+}
+
+.hero-dot--active {
+  width: 24px;
+  background: var(--accent);
+}
+
+.hero-drag-hint {
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Horizontal shelf */
+.shelf-scroll {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(168px, 19vw, 224px);
+  gap: clamp(0.9rem, 2vw, 1.35rem);
+  overflow-x: auto;
+  padding-bottom: 0.85rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.shelf-scroll > * {
+  scroll-snap-align: start;
+}
+
+.anime-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: clamp(1rem, 2.2vw, 1.5rem);
+}
+
+.section-divider {
+  border-top: 1px solid var(--border);
+}
+
+.anilist-inline-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.anilist-inline-note a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 880px) {
+  .hero-copy {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  .hero-cta-group {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-nav-btn {
+    display: none;
+  }
+
+  .hero-stage {
+    height: 290px;
+  }
+}

@@ -1,0 +1,66 @@
+.scene-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.scene-fallback::-webkit-scrollbar {
+  display: none;
+}
+
+.fallback-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(160px, 21vw, 240px);
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  scroll-snap-align: center;
+  transform: scale(0.88);
+  opacity: 0.55;
+  transition: transform var(--t-med), opacity var(--t-med), border-color var(--t-med), box-shadow var(--t-med);
+}
+
+.fallback-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fallback-card--active {
+  transform: scale(1.02);
+  opacity: 1;
+  border-color: var(--accent);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  z-index: 2;
+}
+
+.fallback-card:hover {
+  opacity: 0.9;
+}
+
+.floating-fallback {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-poster);
+  background: var(--bg-elevated);
+}
+
+.floating-fallback img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

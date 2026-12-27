@@ -1,0 +1,38 @@
+.mylist-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: clamp(2rem, 4vw, 3rem);
+  padding-bottom: 1.75rem;
+}
+
+.mylist-tabs {
+  display: inline-flex;
+  gap: 0.4rem;
+  padding: 0.35rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 2rem;
+}
+
+.mylist-tab {
+  padding: 0.55rem 1.15rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.mylist-tab:hover {
+  color: var(--text-primary);
+}
+
+.mylist-tab--active {
+  background: var(--bg-elevated);
+  color: var(--accent);
+}

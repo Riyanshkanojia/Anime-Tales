@@ -1,0 +1,56 @@
+/* Anime-tales Design System Tokens */
+:root {
+  /* Palette */
+  --bg-main: #0B0C10;
+  --bg-secondary: #12141B;
+  --bg-elevated: #191C25;
+  --bg-elevated-hover: #212531;
+  --accent: #F2A65A;
+  --accent-hover: #F7BC80;
+  --accent-soft: rgba(242, 166, 90, 0.14);
+  --accent-glow: rgba(242, 166, 90, 0.28);
+
+  --text-primary: #F5F3EF;
+  --text-secondary: #9296A3;
+  --text-muted: #6E7382;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --surface-glass: rgba(18, 20, 27, 0.72);
+
+  /* Four-Verdict System Colors */
+  --verdict-perfection: #A855F7;
+  --verdict-perfection-soft: rgba(168, 85, 247, 0.16);
+  --verdict-go-for-it: #22C55E;
+  --verdict-go-for-it-soft: rgba(34, 197, 94, 0.16);
+  --verdict-time-pass: #EAB308;
+  --verdict-time-pass-soft: rgba(234, 179, 8, 0.16);
+  --verdict-skip: #EF4444;
+  --verdict-skip-soft: rgba(239, 68, 68, 0.16);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Spacing & Layout */
+  --container-max: 1380px;
+  --container-pad: clamp(1rem, 3vw, 2.5rem);
+  --nav-height: 76px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --shadow-poster: 0 24px 60px rgba(0, 0, 0, 0.58);
+  --shadow-accent: 0 8px 24px rgba(242, 166, 90, 0.22);
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms var(--ease-out);
+  --t-med: 280ms var(--ease-out);
+  --t-slow: 480ms var(--ease-out);
+}
