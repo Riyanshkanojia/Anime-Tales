@@ -57,8 +57,8 @@ export default function Navbar() {
           <Link to="/" className="brand" aria-label="Anime-tales Home">
             <span className="brand-mark" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M4 20L12 4L20 20H16.2L12 11.4L7.8 20H4Z" fill="#F5F3EF" />
-                <path d="M8.6 16H15.4L14.2 18.8H9.8L8.6 16Z" fill="#F2A65A" />
+                <path d="M4 20L12 4L20 20H16.2L12 11.4L7.8 20H4Z" fill="#FAF7F5" />
+                <path d="M8.6 16H15.4L14.2 18.8H9.8L8.6 16Z" fill="#FF4D2D" />
               </svg>
             </span>
             <span>

@@ -3,18 +3,55 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 
-function RadiantSunScene({ accentColor }) {
-  const orbRef = useRef();
-  const haloRef = useRef();
-  const ringRef = useRef();
-  const outerRingRef = useRef();
-  const orbMatRef = useRef();
-  const haloMatRef = useRef();
-  const ringMatRef = useRef();
-  const lightRef = useRef();
+const SUN_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
 
+const SUN_FRAGMENT = /* glsl */ `
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv - 0.5;
+    float dist = length(p);
+
+    // Crisp luminous sun/moon core with smooth atmospheric falloff
+    float core = smoothstep(0.32, 0.295, dist);
+    float corona = exp(-dist * 5.2) * 0.65;
+    float pulse = 0.94 + 0.06 * sin(uTime * 1.15);
+
+    // Vertical cinematic warmth gradient across the disc
+    vec3 discColor = mix(uColorB, uColorA, clamp(vUv.y * 1.15, 0.0, 1.0));
+    vec3 finalColor = discColor * (core * 0.92 + corona * pulse);
+    float alpha = clamp(core * 0.88 + corona * 0.55, 0.0, 1.0);
+
+    gl_FragColor = vec4(finalColor, alpha);
+  }
+`;
+
+function CrimsonOrbStage({ accentA = '#FF4D2D', accentB = '#B8183A' }) {
+  const groupRef = useRef();
+  const ringRef = useRef();
   const pointer = useRef({ x: 0, y: 0 });
-  const targetColor = useMemo(() => new THREE.Color(accentColor || '#F2A65A'), [accentColor]);
+
+  const uniforms = useMemo(
+    () => ({
+      uColorA: { value: new THREE.Color(accentA) },
+      uColorB: { value: new THREE.Color(accentB) },
+      uTime: { value: 0 },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const targetA = useMemo(() => new THREE.Color(accentA), [accentA]);
+  const targetB = useMemo(() => new THREE.Color(accentB), [accentB]);
 
   useEffect(() => {
     const onMove = (e) => {
@@ -26,119 +63,88 @@ function RadiantSunScene({ accentColor }) {
   }, []);
 
   useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
-    const smooth = 1 - Math.exp(-dt * 3.5);
+    const smooth = 1 - Math.exp(-dt * 3.8);
 
-    if (orbMatRef.current) {
-      orbMatRef.current.color.lerp(targetColor, smooth);
-    }
-    if (haloMatRef.current) {
-      haloMatRef.current.color.lerp(targetColor, smooth);
-    }
-    if (ringMatRef.current) {
-      ringMatRef.current.color.lerp(targetColor, smooth);
-    }
-    if (lightRef.current) {
-      lightRef.current.color.lerp(targetColor, smooth);
+    uniforms.uTime.value = state.clock.elapsedTime;
+    uniforms.uColorA.value.lerp(targetA, smooth);
+    uniforms.uColorB.value.lerp(targetB, smooth);
+
+    if (groupRef.current) {
+      const targetX = state.size.width >= 900 ? 1.55 : 0;
+      groupRef.current.position.x = THREE.MathUtils.lerp(
+        groupRef.current.position.x,
+        targetX + pointer.current.x * 0.35,
+        smooth
+      );
+      groupRef.current.position.y = THREE.MathUtils.lerp(
+        groupRef.current.position.y,
+        0.15 - pointer.current.y * 0.25,
+        smooth
+      );
     }
 
-    // Subtle parallax camera motion
-    const scrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    if (ringRef.current) {
+      ringRef.current.rotation.z += dt * 0.08;
+    }
+
     state.camera.position.x = THREE.MathUtils.lerp(
       state.camera.position.x,
-      pointer.current.x * 0.45,
+      pointer.current.x * 0.32,
       smooth
     );
     state.camera.position.y = THREE.MathUtils.lerp(
       state.camera.position.y,
-      -pointer.current.y * 0.25 - Math.min(0.8, scrollY * 0.0012),
+      -pointer.current.y * 0.18,
       smooth
     );
-    state.camera.lookAt(0, 0, -2);
-
-    // Position sun orb slightly right of center on desktop for editorial asymmetry
-    const isWide = state.size.width >= 900;
-    const targetX = isWide ? 2.15 : 0;
-    const targetY = isWide ? 0.28 : 0.45;
-    if (orbRef.current) {
-      orbRef.current.position.x = THREE.MathUtils.lerp(orbRef.current.position.x, targetX, smooth);
-      orbRef.current.position.y = THREE.MathUtils.lerp(
-        orbRef.current.position.y,
-        targetY + Math.sin(t * 0.65) * 0.08,
-        smooth
-      );
-      const pulse = 1 + Math.sin(t * 0.9) * 0.018;
-      orbRef.current.scale.setScalar(pulse);
-    }
-
-    if (haloRef.current) {
-      haloRef.current.position.x = THREE.MathUtils.lerp(haloRef.current.position.x, targetX, smooth);
-      haloRef.current.position.y = THREE.MathUtils.lerp(haloRef.current.position.y, targetY, smooth);
-    }
-
-    if (ringRef.current) {
-      ringRef.current.position.x = THREE.MathUtils.lerp(ringRef.current.position.x, targetX, smooth);
-      ringRef.current.position.y = THREE.MathUtils.lerp(ringRef.current.position.y, targetY, smooth);
-      ringRef.current.rotation.z += dt * 0.09;
-    }
-
-    if (outerRingRef.current) {
-      outerRingRef.current.position.x = THREE.MathUtils.lerp(outerRingRef.current.position.x, targetX, smooth);
-      outerRingRef.current.position.y = THREE.MathUtils.lerp(outerRingRef.current.position.y, targetY, smooth);
-      outerRingRef.current.rotation.z -= dt * 0.04;
-    }
+    state.camera.lookAt(0, 0, -2.5);
   });
 
   return (
     <>
-      <ambientLight intensity={0.45} />
-      <pointLight ref={lightRef} position={[2.2, 0.5, 1.5]} intensity={1.8} distance={18} color="#F2A65A" />
+      <ambientLight intensity={0.4} />
+      <group ref={groupRef} position={[1.55, 0.15, -3.5]}>
+        <mesh>
+          <planeGeometry args={[8.4, 8.4]} />
+          <shaderMaterial
+            vertexShader={SUN_VERTEX}
+            fragmentShader={SUN_FRAGMENT}
+            uniforms={uniforms}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
 
-      {/* Crisp glowing eclipse / sun disc */}
-      <mesh ref={orbRef} position={[2.15, 0.28, -4.5]}>
-        <circleGeometry args={[2.55, 96]} />
-        <meshBasicMaterial ref={orbMatRef} color="#F2A65A" transparent opacity={0.86} />
-      </mesh>
+        {/* Precision thin eclipse ring */}
+        <mesh ref={ringRef} position={[0, 0, 0.25]} rotation={[0.2, -0.15, 0]}>
+          <torusGeometry args={[2.9, 0.014, 12, 128]} />
+          <meshBasicMaterial color={accentA} transparent opacity={0.34} />
+        </mesh>
+      </group>
 
-      {/* Soft outer corona glow */}
-      <mesh ref={haloRef} position={[2.15, 0.28, -4.7]}>
-        <circleGeometry args={[3.45, 96]} />
-        <meshBasicMaterial ref={haloMatRef} color="#F2A65A" transparent opacity={0.14} />
-      </mesh>
-
-      {/* Minimal precision orbital arcs */}
-      <mesh ref={ringRef} position={[2.15, 0.28, -4.2]} rotation={[0.18, -0.14, 0]}>
-        <torusGeometry args={[3.05, 0.014, 12, 128]} />
-        <meshBasicMaterial ref={ringMatRef} color="#F2A65A" transparent opacity={0.38} />
-      </mesh>
-      <mesh ref={outerRingRef} position={[2.15, 0.28, -4.4]} rotation={[-0.24, 0.22, 0.3]}>
-        <torusGeometry args={[3.72, 0.01, 10, 128]} />
-        <meshBasicMaterial color="#F5F3EF" transparent opacity={0.12} />
-      </mesh>
-
-      {/* Cinematic floating ember particles */}
+      {/* Atmospheric drifting ember dust */}
       <Sparkles
-        count={68}
-        scale={[15, 8, 6]}
-        size={2.1}
-        speed={0.32}
-        opacity={0.48}
-        color={accentColor || '#F2A65A'}
+        count={75}
+        scale={[16, 9, 6]}
+        size={2.2}
+        speed={0.38}
+        opacity={0.52}
+        color={accentA}
       />
       <Sparkles
-        count={28}
-        scale={[14, 7, 5]}
-        size={1.2}
-        speed={0.18}
-        opacity={0.3}
-        color="#F5F3EF"
+        count={32}
+        scale={[15, 8, 5]}
+        size={1.25}
+        speed={0.2}
+        opacity={0.34}
+        color="#FFF5F0"
       />
     </>
   );
 }
 
-export default function HeroBackdrop3D({ accentColor = '#F2A65A' }) {
+export default function HeroBackdrop3D({ accentColor = '#FF4D2D' }) {
   const [contextLost, setContextLost] = useState(false);
 
   if (contextLost) return null;
@@ -155,7 +161,7 @@ export default function HeroBackdrop3D({ accentColor = '#F2A65A' }) {
     >
       <Canvas
         dpr={[1, 1.5]}
-        camera={{ position: [0, 0, 6.2], fov: 42 }}
+        camera={{ position: [0, 0, 6], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', (e) => {
@@ -164,7 +170,7 @@ export default function HeroBackdrop3D({ accentColor = '#F2A65A' }) {
           });
         }}
       >
-        <RadiantSunScene accentColor={accentColor} />
+        <CrimsonOrbStage accentA={accentColor || '#FF4D2D'} accentB="#B8183A" />
       </Canvas>
     </div>
   );

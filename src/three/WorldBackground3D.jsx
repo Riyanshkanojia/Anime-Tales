@@ -94,10 +94,10 @@ export default function WorldBackground3D({ routePath = '/' }) {
   const [contextLost, setContextLost] = useState(false);
 
   const routeAccent = useMemo(() => {
-    if (routePath.startsWith('/anime/')) return '#A855F7';
-    if (routePath.startsWith('/browse')) return '#F2A65A';
+    if (routePath.startsWith('/anime/')) return '#E62E4D';
+    if (routePath.startsWith('/browse')) return '#FF4D2D';
     if (routePath.startsWith('/my-list')) return '#22C55E';
-    return '#F2A65A';
+    return '#FF4D2D';
   }, [routePath]);
 
   if (contextLost) return null;

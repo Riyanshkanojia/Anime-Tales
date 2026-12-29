@@ -1,22 +1,24 @@
-/* Anime-tales Design System Tokens */
+/* Anime-tales Design System Tokens — Crimson Ember Edition */
 :root {
-  /* Palette */
-  --bg-main: #0B0C10;
-  --bg-secondary: #12141B;
-  --bg-elevated: #191C25;
-  --bg-elevated-hover: #212531;
-  --accent: #F2A65A;
-  --accent-hover: #F7BC80;
-  --accent-soft: rgba(242, 166, 90, 0.14);
-  --accent-glow: rgba(242, 166, 90, 0.28);
+  /* Palette — deep volcanic obsidian + vivid crimson-ember accent */
+  --bg-main: #09080A;
+  --bg-secondary: #120F13;
+  --bg-elevated: #1A151B;
+  --bg-elevated-hover: #241C24;
 
-  --text-primary: #F5F3EF;
-  --text-secondary: #9296A3;
-  --text-muted: #6E7382;
+  --accent: #FF4D2D;
+  --accent-secondary: #E62E4D;
+  --accent-hover: #FF6B4E;
+  --accent-soft: rgba(255, 77, 45, 0.16);
+  --accent-glow: rgba(255, 77, 45, 0.34);
 
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --surface-glass: rgba(18, 20, 27, 0.72);
+  --text-primary: #FAF7F5;
+  --text-secondary: #AEA4AA;
+  --text-muted: #7C7178;
+
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --surface-glass: rgba(18, 15, 19, 0.74);
 
   /* Four-Verdict System Colors */
   --verdict-perfection: #A855F7;
@@ -33,20 +35,21 @@
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
 
   /* Spacing & Layout */
-  --container-max: 1380px;
+  --container-max: 1400px;
   --container-pad: clamp(1rem, 3vw, 2.5rem);
   --nav-height: 76px;
 
   /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
   --radius-pill: 999px;
 
   /* Shadows */
-  --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.38);
-  --shadow-poster: 0 24px 60px rgba(0, 0, 0, 0.58);
-  --shadow-accent: 0 8px 24px rgba(242, 166, 90, 0.22);
+  --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.44);
+  --shadow-poster: 0 28px 68px rgba(0, 0, 0, 0.68);
+  --shadow-accent: 0 10px 28px rgba(255, 77, 45, 0.30);
 
   /* Transitions */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
